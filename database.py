@@ -98,11 +98,20 @@ def init_db():
         )
     """)
 
-    # Migración: agregar columna tipo si no existe
-    try:
-        c.execute("ALTER TABLE ordenes_trabajo ADD COLUMN tipo TEXT DEFAULT 'PREVENTIVO'")
-    except sqlite3.OperationalError:
-        pass  # La columna ya existe
+    # Migraciones: agregar columnas si no existen
+    migraciones = [
+        "ALTER TABLE ordenes_trabajo ADD COLUMN tipo TEXT DEFAULT 'PREVENTIVO'",
+        "ALTER TABLE equipos ADD COLUMN area TEXT",
+        "ALTER TABLE equipos ADD COLUMN sector TEXT",
+        "ALTER TABLE equipos ADD COLUMN criticidad TEXT",
+        "ALTER TABLE equipos ADD COLUMN tiene_calibracion INTEGER DEFAULT 0",
+        "ALTER TABLE equipos ADD COLUMN frecuencia_calibracion TEXT",
+    ]
+    for sql in migraciones:
+        try:
+            c.execute(sql)
+        except sqlite3.OperationalError:
+            pass  # Columna ya existe
 
     conn.commit()
     conn.close()

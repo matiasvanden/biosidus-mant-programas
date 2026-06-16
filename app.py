@@ -222,10 +222,26 @@ def editar_fecha(eid):
 def importar():
     ok = importar_excel()
     if ok:
-        flash("Excel importado correctamente.", "success")
+        flash("Excel de mantenimiento importado correctamente.", "success")
     else:
         flash("Error al importar el Excel. Verificá la ruta en config.py.", "danger")
     return redirect(url_for("index"))
+
+
+@app.route("/importar-inventario", methods=["POST"])
+def importar_inventario_route():
+    from importer import importar_inventario
+    ruta = request.form.get("ruta", "").strip()
+    if not ruta:
+        flash("Indicá la ruta del archivo Excel.", "danger")
+        return redirect(url_for("equipos"))
+    importados, actualizados = importar_inventario(ruta)
+    if importados is not None:
+        flash(f"Inventario importado: {importados} equipos nuevos, {actualizados} actualizados.", "success")
+        actualizar_plan()
+    else:
+        flash("Error al importar el inventario. Verificá la ruta del archivo.", "danger")
+    return redirect(url_for("equipos"))
 
 
 # ─── INICIO ───────────────────────────────────────────────────

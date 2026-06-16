@@ -220,28 +220,38 @@ def editar_fecha(eid):
 
 @app.route("/importar", methods=["POST"])
 def importar():
+    from importer import importar_inventario
+    from config import EXCEL_INVENTARIO_PATH
+    import os
+
+    mensajes = []
+    errores = []
+
+    # 1. Importar plan de mantenimiento preventivo
     ok = importar_excel()
     if ok:
-        flash("Excel de mantenimiento importado correctamente.", "success")
+        mensajes.append("Plan de mantenimiento actualizado.")
     else:
-        flash("Error al importar el Excel. Verificá la ruta en config.py.", "danger")
+        errores.append("No se pudo leer el Excel de mantenimiento preventivo.")
+
+    # 2. Importar inventario general si el archivo existe
+    if os.path.exists(EXCEL_INVENTARIO_PATH):
+        importados, actualizados = importar_inventario(EXCEL_INVENTARIO_PATH)
+        if importados is not None:
+            mensajes.append(f"Inventario actualizado: {importados} nuevos, {actualizados} equipos actualizados.")
+        else:
+            errores.append("No se pudo leer el Excel de inventario de equipos.")
+    else:
+        errores.append(f"No se encontró el inventario en: {EXCEL_INVENTARIO_PATH}")
+
+    actualizar_plan()
+
+    if mensajes:
+        flash(" | ".join(mensajes), "success")
+    if errores:
+        flash(" | ".join(errores), "warning")
+
     return redirect(url_for("index"))
-
-
-@app.route("/importar-inventario", methods=["POST"])
-def importar_inventario_route():
-    from importer import importar_inventario
-    ruta = request.form.get("ruta", "").strip()
-    if not ruta:
-        flash("Indicá la ruta del archivo Excel.", "danger")
-        return redirect(url_for("equipos"))
-    importados, actualizados = importar_inventario(ruta)
-    if importados is not None:
-        flash(f"Inventario importado: {importados} equipos nuevos, {actualizados} actualizados.", "success")
-        actualizar_plan()
-    else:
-        flash("Error al importar el inventario. Verificá la ruta del archivo.", "danger")
-    return redirect(url_for("equipos"))
 
 
 # ─── INICIO ───────────────────────────────────────────────────

@@ -3,9 +3,10 @@
 # BIOSIDUS ARGENTINA S.A.U. - Sistema de Mantenimiento
 # =============================================================
 
+import calendar
 from datetime import datetime, timedelta, date
 from database import get_conn
-from config import FRECUENCIAS, DIAS_ALERTA
+from config import FRECUENCIAS
 
 
 def calcular_proximo(fecha_ultimo: str, frecuencia: str) -> str:
@@ -38,14 +39,45 @@ def actualizar_plan():
     print("[SCHEDULER] Plan actualizado.")
 
 
-def get_equipos_por_vencer(dias=None):
-    """
-    Retorna equipos cuyo próximo mantenimiento vence en los próximos `dias` días.
-    Por defecto usa DIAS_ALERTA del config.
-    """
-    if dias is None:
-        dias = DIAS_ALERTA
+def _proximo_mes(hoy: date):
+    """Devuelve (año, mes) del mes siguiente al dado."""
+    if hoy.month == 12:
+        return hoy.year + 1, 1
+    return hoy.year, hoy.month + 1
 
+
+def get_equipos_para_alerta():
+    """
+    Equipos cuyo vencimiento cae en el próximo mes calendario.
+    El aviso llega con un mes de anticipación, dando tiempo de contactar
+    al proveedor durante ese mes y ejecutar el mantenimiento en el mes de vencimiento.
+    """
+    hoy = date.today()
+    anio_prox, mes_prox = _proximo_mes(hoy)
+    ultimo_dia = calendar.monthrange(anio_prox, mes_prox)[1]
+    desde = f"{anio_prox}-{mes_prox:02d}-01"
+    hasta = f"{anio_prox}-{mes_prox:02d}-{ultimo_dia:02d}"
+
+    conn = get_conn()
+    rows = conn.execute("""
+        SELECT p.*, e.codigo, e.nombre, e.ubicacion, e.marca, e.modelo
+        FROM plan_mantenimiento p
+        JOIN equipos e ON e.id = p.equipo_id
+        WHERE e.activo = 1
+          AND p.fecha_proximo_mant IS NOT NULL
+          AND p.fecha_proximo_mant BETWEEN ? AND ?
+          AND p.estado != 'CERRADA'
+        ORDER BY p.fecha_proximo_mant
+    """, (desde, hasta)).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def get_equipos_por_vencer(dias=60):
+    """
+    Equipos cuyo vencimiento es en los próximos N días.
+    Usado para el dashboard (vista amplia de 60 días).
+    """
     hoy = date.today()
     limite = hoy + timedelta(days=dias)
 
@@ -56,10 +88,10 @@ def get_equipos_por_vencer(dias=None):
         JOIN equipos e ON e.id = p.equipo_id
         WHERE e.activo = 1
           AND p.fecha_proximo_mant IS NOT NULL
-          AND p.fecha_proximo_mant <= ?
+          AND p.fecha_proximo_mant BETWEEN ? AND ?
           AND p.estado != 'CERRADA'
         ORDER BY p.fecha_proximo_mant
-    """, (limite.strftime("%Y-%m-%d"),)).fetchall()
+    """, (hoy.strftime("%Y-%m-%d"), limite.strftime("%Y-%m-%d"))).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
@@ -99,7 +131,7 @@ def generar_nro_ot():
     return f"OT-{anio}-{nro:03d}"
 
 
-def emitir_ot(equipo_id, observaciones=""):
+def emitir_ot(equipo_id, observaciones="", manual=False):
     """Crea una nueva orden de trabajo para un equipo."""
     from pdf_generator import generar_pdf_ot
 
@@ -108,7 +140,6 @@ def emitir_ot(equipo_id, observaciones=""):
 
     conn = get_conn()
 
-    # Obtener frecuencia del equipo para calcular fecha límite
     equipo = conn.execute(
         "SELECT * FROM equipos WHERE id = ?", (equipo_id,)
     ).fetchone()
@@ -117,8 +148,6 @@ def emitir_ot(equipo_id, observaciones=""):
         conn.close()
         return None
 
-    # Fecha límite = último día del mes en que vence el mantenimiento
-    import calendar
     plan = conn.execute(
         "SELECT fecha_proximo_mant FROM plan_mantenimiento WHERE equipo_id = ?", (equipo_id,)
     ).fetchone()
@@ -128,16 +157,16 @@ def emitir_ot(equipo_id, observaciones=""):
         ultimo_dia = calendar.monthrange(fecha_venc.year, fecha_venc.month)[1]
         fecha_limite = fecha_venc.replace(day=ultimo_dia).strftime("%Y-%m-%d")
     else:
-        # Si no tiene fecha próxima, usar último día del mes actual
-        import calendar as cal
         hoy_dt = datetime.now()
-        ultimo_dia = cal.monthrange(hoy_dt.year, hoy_dt.month)[1]
+        ultimo_dia = calendar.monthrange(hoy_dt.year, hoy_dt.month)[1]
         fecha_limite = hoy_dt.replace(day=ultimo_dia).strftime("%Y-%m-%d")
 
+    tipo = "IMPREVISTO" if manual else "PREVENTIVO"
+
     conn.execute("""
-        INSERT INTO ordenes_trabajo (nro_ot, equipo_id, fecha_emision, fecha_limite, observaciones)
-        VALUES (?, ?, ?, ?, ?)
-    """, (nro_ot, equipo_id, hoy, fecha_limite, observaciones))
+        INSERT INTO ordenes_trabajo (nro_ot, equipo_id, fecha_emision, fecha_limite, observaciones, tipo)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (nro_ot, equipo_id, hoy, fecha_limite, observaciones, tipo))
 
     ot_id = conn.execute(
         "SELECT id FROM ordenes_trabajo WHERE nro_ot = ?", (nro_ot,)
@@ -146,7 +175,6 @@ def emitir_ot(equipo_id, observaciones=""):
     conn.commit()
     conn.close()
 
-    # Generar PDF
     pdf_path = generar_pdf_ot(ot_id)
     if pdf_path:
         conn = get_conn()
@@ -157,13 +185,13 @@ def emitir_ot(equipo_id, observaciones=""):
         conn.commit()
         conn.close()
 
-    print(f"[SCHEDULER] OT emitida: {nro_ot}")
+    print(f"[SCHEDULER] OT emitida: {nro_ot} ({'manual' if manual else 'automática'})")
     return {"id": ot_id, "nro_ot": nro_ot, "pdf_path": pdf_path}
 
 
 def run_daily_check():
     """
-    Tarea diaria: detecta vencimientos próximos, emite OTs y envía alertas.
+    Tarea diaria: detecta equipos que vencen el próximo mes, emite OTs y envía alertas.
     Se llama desde run_daily.py via Task Scheduler.
     """
     from email_sender import enviar_alerta_ot
@@ -177,17 +205,22 @@ def run_daily_check():
     logging.info("=== Inicio verificación diaria ===")
     actualizar_plan()
 
-    por_vencer = get_equipos_por_vencer()
-    logging.info(f"Equipos por vencer en {DIAS_ALERTA} días: {len(por_vencer)}")
+    # Equipos que vencen el próximo mes calendario
+    por_alertar = get_equipos_para_alerta()
+    logging.info(f"Equipos que vencen el próximo mes: {len(por_alertar)}")
 
-    for equipo in por_vencer:
-        # Verificar si ya tiene OT emitida para este ciclo
+    hoy = date.today()
+    anio_prox, mes_prox = _proximo_mes(hoy)
+    mes_venc_ym = f"{anio_prox}-{mes_prox:02d}"
+
+    for equipo in por_alertar:
+        # Verificar si ya tiene OT emitida para este mes de vencimiento
         conn = get_conn()
         ot_existente = conn.execute("""
             SELECT id FROM ordenes_trabajo
             WHERE equipo_id = ? AND estado IN ('EMITIDA', 'EN PROCESO')
-              AND fecha_emision >= date('now', '-7 days')
-        """, (equipo["equipo_id"],)).fetchone()
+              AND strftime('%Y-%m', fecha_limite) = ?
+        """, (equipo["equipo_id"], mes_venc_ym)).fetchone()
         conn.close()
 
         if not ot_existente:
@@ -196,7 +229,23 @@ def run_daily_check():
                 enviado = enviar_alerta_ot(resultado["id"])
                 logging.info(f"OT {resultado['nro_ot']} emitida. Email: {'OK' if enviado else 'FALLO'}")
         else:
-            logging.info(f"Equipo {equipo['codigo']} ya tiene OT activa.")
+            logging.info(f"Equipo {equipo['codigo']} ya tiene OT para {mes_venc_ym}.")
+
+    # También alertar vencidos sin OT activa
+    vencidos = get_equipos_vencidos()
+    for equipo in vencidos:
+        conn = get_conn()
+        ot_existente = conn.execute("""
+            SELECT id FROM ordenes_trabajo
+            WHERE equipo_id = ? AND estado IN ('EMITIDA', 'EN PROCESO')
+        """, (equipo["equipo_id"],)).fetchone()
+        conn.close()
+
+        if not ot_existente:
+            resultado = emitir_ot(equipo["equipo_id"])
+            if resultado:
+                enviado = enviar_alerta_ot(resultado["id"])
+                logging.info(f"[VENCIDO] OT {resultado['nro_ot']} emitida. Email: {'OK' if enviado else 'FALLO'}")
 
     logging.info("=== Verificación completada ===")
     print(f"[SCHEDULER] Verificación diaria completada. Ver log: {log_file}")

@@ -98,6 +98,12 @@ def init_db():
         )
     """)
 
+    # Migración: agregar columna tipo si no existe
+    try:
+        c.execute("ALTER TABLE ordenes_trabajo ADD COLUMN tipo TEXT DEFAULT 'PREVENTIVO'")
+    except sqlite3.OperationalError:
+        pass  # La columna ya existe
+
     conn.commit()
     conn.close()
     print(f"[DB] Base de datos inicializada en: {DB_PATH}")

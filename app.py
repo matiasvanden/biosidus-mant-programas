@@ -5,6 +5,7 @@
 
 from flask import Flask, render_template, redirect, url_for, request, send_file, flash
 import os
+from datetime import date, timedelta
 from config import FLASK_HOST, FLASK_PORT, FLASK_DEBUG, SECRET_KEY
 from database import (init_db, get_equipos, get_equipo, get_plan,
                        get_ordenes, cerrar_ot, get_conn)
@@ -24,8 +25,19 @@ def index():
     vencidos = get_equipos_vencidos()
     total_equipos = len(get_equipos())
     ordenes_activas = get_ordenes(estado="EMITIDA")
+
+    # Separar por vencer: este mes y próximo mes
+    hoy = date.today()
+    fin_mes_actual = date(hoy.year, hoy.month, 1) + timedelta(days=32)
+    fin_mes_actual = fin_mes_actual.replace(day=1) - timedelta(days=1)
+
+    este_mes = [e for e in por_vencer if e["fecha_proximo_mant"] <= fin_mes_actual.strftime("%Y-%m-%d")]
+    proximo_mes = [e for e in por_vencer if e["fecha_proximo_mant"] > fin_mes_actual.strftime("%Y-%m-%d")]
+
     return render_template("index.html",
                            por_vencer=por_vencer,
+                           este_mes=este_mes,
+                           proximo_mes=proximo_mes,
                            vencidos=vencidos,
                            total_equipos=total_equipos,
                            ordenes_activas=len(ordenes_activas))
@@ -62,11 +74,10 @@ def detalle_equipo(eid):
 
 @app.route("/plan")
 def plan():
-    from datetime import date, timedelta
     actualizar_plan()
     registros = get_plan()
     hoy = date.today().strftime("%Y-%m-%d")
-    limite = (date.today() + timedelta(days=30)).strftime("%Y-%m-%d")
+    limite = (date.today() + timedelta(days=60)).strftime("%Y-%m-%d")
     return render_template("plan.html", registros=registros, hoy=hoy, limite=limite)
 
 
@@ -77,6 +88,29 @@ def ordenes():
     estado = request.args.get("estado", None)
     lista = get_ordenes(estado=estado)
     return render_template("ordenes.html", ordenes=lista, estado_filtro=estado)
+
+
+@app.route("/ordenes/nueva", methods=["GET", "POST"])
+def nueva_ot_manual():
+    """Crear una OT manual por imprevisto."""
+    if request.method == "POST":
+        equipo_id = request.form.get("equipo_id")
+        obs = request.form.get("observaciones", "")
+        if not equipo_id:
+            flash("Seleccioná un equipo.", "danger")
+            return redirect(url_for("nueva_ot_manual"))
+
+        from email_sender import enviar_alerta_ot
+        resultado = emitir_ot(int(equipo_id), obs, manual=True)
+        if resultado:
+            enviar_alerta_ot(resultado["id"])
+            flash(f"OT {resultado['nro_ot']} creada por imprevisto.", "success")
+        else:
+            flash("Error al crear la OT.", "danger")
+        return redirect(url_for("ordenes"))
+
+    equipos_lista = get_equipos()
+    return render_template("nueva_ot.html", equipos=equipos_lista)
 
 
 @app.route("/ordenes/emitir/<int:equipo_id>", methods=["POST"])
@@ -103,7 +137,6 @@ def cerrar(ot_id):
     obs = request.form.get("observaciones", "")
     cerrar_ot(ot_id, tecnico, obs)
 
-    # Actualizar fecha último mantenimiento del equipo
     conn = get_conn()
     ot = conn.execute("SELECT * FROM ordenes_trabajo WHERE id = ?", (ot_id,)).fetchone()
     if ot:
@@ -155,7 +188,7 @@ def editar_fecha(eid):
     from config import FRECUENCIAS
     fecha_str = request.form.get("fecha_ultimo_mant", "").strip()
     try:
-        datetime.strptime(fecha_str, "%Y-%m-%d")  # validar formato
+        datetime.strptime(fecha_str, "%Y-%m-%d")
     except ValueError:
         flash("Fecha inválida. Usá el formato AAAA-MM-DD.", "danger")
         return redirect(url_for("detalle_equipo", eid=eid))

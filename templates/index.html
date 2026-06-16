@@ -1,39 +1,52 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h4 class="mb-4"><i class="bi bi-speedometer2 me-2"></i>Dashboard</h4>
 
-<!-- Estadísticas -->
+<div class="page-title"><i class="bi bi-speedometer2"></i> Dashboard</div>
+
+<!-- Tarjetas de resumen -->
 <div class="row g-3 mb-4">
     <div class="col-md-3">
-        <div class="card card-stat h-100">
-            <div class="card-body">
-                <div class="text-muted small">Total Equipos</div>
-                <div class="fs-2 fw-bold text-primary">{{ total_equipos }}</div>
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#e8f1fb; color:#2C74B3;">
+                <i class="bi bi-cpu"></i>
+            </div>
+            <div>
+                <div class="stat-label">Total Equipos</div>
+                <div class="stat-value text-primary">{{ total_equipos }}</div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card card-stat border-danger h-100">
-            <div class="card-body">
-                <div class="text-muted small">Vencidos</div>
-                <div class="fs-2 fw-bold text-danger">{{ vencidos|length }}</div>
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#fde8e8; color:#dc3545;">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div>
+                <div class="stat-label">Vencidos</div>
+                <div class="stat-value text-danger">{{ vencidos|length }}</div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card card-stat border-warning h-100">
-            <div class="card-body">
-                <div class="text-muted small">Por vencer (30 días)</div>
-                <div class="fs-2 fw-bold text-warning">{{ por_vencer|length }}</div>
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#fff3e0; color:#fd7e14;">
+                <i class="bi bi-clock-fill"></i>
+            </div>
+            <div>
+                <div class="stat-label">Próximos 60 días</div>
+                <div class="stat-value text-warning">{{ por_vencer|length }}</div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card card-stat border-success h-100">
-            <div class="card-body">
-                <div class="text-muted small">OTs Activas</div>
-                <div class="fs-2 fw-bold text-success">{{ ordenes_activas }}</div>
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#e8f5e9; color:#198754;">
+                <i class="bi bi-file-earmark-check-fill"></i>
+            </div>
+            <div>
+                <div class="stat-label">OTs Activas</div>
+                <div class="stat-value text-success">{{ ordenes_activas }}</div>
             </div>
         </div>
     </div>
@@ -41,22 +54,33 @@
 
 <!-- Vencidos -->
 {% if vencidos %}
-<div class="card mb-4 border-danger">
-    <div class="card-header bg-danger text-white"><i class="bi bi-exclamation-triangle-fill me-2"></i>Equipos VENCIDOS</div>
+<div class="card mb-4">
+    <div class="card-header bg-danger text-white d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>Equipos VENCIDOS — requieren atención inmediata</span>
+        <span class="badge bg-white text-danger ms-auto">{{ vencidos|length }}</span>
+    </div>
     <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-            <thead class="table-light"><tr><th>Código</th><th>Equipo</th><th>Ubicación</th><th>Vencimiento</th><th>Frecuencia</th><th></th></tr></thead>
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Código</th><th>Equipo</th><th>Ubicación</th>
+                    <th>Venció el</th><th>Frecuencia</th><th></th>
+                </tr>
+            </thead>
             <tbody>
             {% for e in vencidos %}
-            <tr class="table-danger">
-                <td>{{ e.codigo }}</td>
-                <td>{{ e.nombre }}</td>
-                <td>{{ e.ubicacion or '-' }}</td>
-                <td><strong>{{ e.fecha_proximo_mant }}</strong></td>
-                <td>{{ e.frecuencia }}</td>
+            <tr>
+                <td><code class="text-danger">{{ e.codigo }}</code></td>
+                <td><strong>{{ e.nombre }}</strong></td>
+                <td><small class="text-muted">{{ e.ubicacion or '—' }}</small></td>
+                <td><span class="badge bg-danger">{{ e.fecha_proximo_mant }}</span></td>
+                <td><span class="badge bg-secondary">{{ e.frecuencia }}</span></td>
                 <td>
                     <form action="/ordenes/emitir/{{ e.equipo_id }}" method="post" class="d-inline">
-                        <button class="btn btn-sm btn-danger">Emitir OT</button>
+                        <button class="btn btn-sm btn-danger">
+                            <i class="bi bi-file-earmark-plus me-1"></i>Emitir OT
+                        </button>
                     </form>
                 </td>
             </tr>
@@ -67,24 +91,69 @@
 </div>
 {% endif %}
 
-<!-- Por vencer -->
-{% if por_vencer %}
-<div class="card mb-4 border-warning">
-    <div class="card-header bg-warning"><i class="bi bi-clock-fill me-2"></i>Por vencer en 30 días</div>
+<!-- Por vencer este mes -->
+{% if este_mes %}
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center gap-2" style="background:#fff3e0;">
+        <i class="bi bi-calendar-event-fill text-warning"></i>
+        <span class="fw-semibold">Vencen este mes</span>
+        <span class="badge bg-warning text-dark ms-auto">{{ este_mes|length }}</span>
+    </div>
     <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-            <thead class="table-light"><tr><th>Código</th><th>Equipo</th><th>Ubicación</th><th>Próximo Mant.</th><th>Frecuencia</th><th></th></tr></thead>
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr><th>Código</th><th>Equipo</th><th>Ubicación</th><th>Vencimiento</th><th>Frecuencia</th><th></th></tr>
+            </thead>
             <tbody>
-            {% for e in por_vencer %}
+            {% for e in este_mes %}
             <tr>
-                <td>{{ e.codigo }}</td>
+                <td><code>{{ e.codigo }}</code></td>
                 <td>{{ e.nombre }}</td>
-                <td>{{ e.ubicacion or '-' }}</td>
-                <td>{{ e.fecha_proximo_mant }}</td>
-                <td>{{ e.frecuencia }}</td>
+                <td><small class="text-muted">{{ e.ubicacion or '—' }}</small></td>
+                <td><strong class="text-warning">{{ e.fecha_proximo_mant }}</strong></td>
+                <td><span class="badge bg-secondary">{{ e.frecuencia }}</span></td>
                 <td>
                     <form action="/ordenes/emitir/{{ e.equipo_id }}" method="post" class="d-inline">
-                        <button class="btn btn-sm btn-warning">Emitir OT</button>
+                        <button class="btn btn-sm btn-warning">
+                            <i class="bi bi-file-earmark-plus me-1"></i>Emitir OT
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Por vencer el mes próximo -->
+{% if proximo_mes %}
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center gap-2" style="background:#e8f1fb;">
+        <i class="bi bi-calendar2-check-fill text-primary"></i>
+        <span class="fw-semibold">Vencen el mes próximo</span>
+        <small class="text-muted ms-1">— el sistema enviará alerta automáticamente</small>
+        <span class="badge bg-primary ms-auto">{{ proximo_mes|length }}</span>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr><th>Código</th><th>Equipo</th><th>Ubicación</th><th>Vencimiento</th><th>Frecuencia</th><th></th></tr>
+            </thead>
+            <tbody>
+            {% for e in proximo_mes %}
+            <tr>
+                <td><code>{{ e.codigo }}</code></td>
+                <td>{{ e.nombre }}</td>
+                <td><small class="text-muted">{{ e.ubicacion or '—' }}</small></td>
+                <td>{{ e.fecha_proximo_mant }}</td>
+                <td><span class="badge bg-secondary">{{ e.frecuencia }}</span></td>
+                <td>
+                    <form action="/ordenes/emitir/{{ e.equipo_id }}" method="post" class="d-inline">
+                        <button class="btn btn-sm btn-outline-primary btn-sm">
+                            <i class="bi bi-file-earmark-plus me-1"></i>Emitir OT
+                        </button>
                     </form>
                 </td>
             </tr>
@@ -96,7 +165,13 @@
 {% endif %}
 
 {% if not vencidos and not por_vencer %}
-<div class="alert alert-success"><i class="bi bi-check-circle-fill me-2"></i>Todo al día. No hay equipos vencidos ni próximos a vencer.</div>
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>
+        <div class="mt-3 fs-5 fw-semibold text-success">Todo al día</div>
+        <div class="text-muted">No hay equipos vencidos ni próximos a vencer en los próximos 60 días.</div>
+    </div>
+</div>
 {% endif %}
 
 {% endblock %}

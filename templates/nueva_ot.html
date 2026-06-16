@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Nueva OT por Imprevisto{% endblock %}
+{% block content %}
+
+<div class="page-title"><i class="bi bi-plus-circle"></i> Nueva Orden de Trabajo por Imprevisto</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header d-flex align-items-center gap-2" style="background: var(--azul);">
+                <i class="bi bi-exclamation-circle-fill text-warning"></i>
+                <span class="text-white fw-semibold">OT Manual — Mantenimiento por Imprevisto</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-warning d-flex gap-2 mb-4">
+                    <i class="bi bi-info-circle-fill mt-1 flex-shrink-0"></i>
+                    <div>
+                        Usá este formulario cuando necesitás generar una OT fuera del ciclo automático —
+                        por ejemplo, si un equipo tuvo un problema inesperado.
+                        Al cerrar esta OT, las fechas del plan de mantenimiento se actualizarán.
+                    </div>
+                </div>
+
+                <form method="post" action="/ordenes/nueva">
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Equipo <span class="text-danger">*</span></label>
+                        <select name="equipo_id" class="form-select form-select-lg" required>
+                            <option value="">— Seleccioná el equipo —</option>
+                            {% for e in equipos %}
+                            <option value="{{ e.id }}">{{ e.codigo }} — {{ e.nombre }}
+                                {% if e.ubicacion %}({{ e.ubicacion }}){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Motivo / Observaciones</label>
+                        <textarea name="observaciones" class="form-control" rows="4"
+                            placeholder="Describí brevemente el motivo del imprevisto o lo que se va a realizar..."></textarea>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a href="/ordenes" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-warning fw-semibold">
+                            <i class="bi bi-file-earmark-plus-fill me-1"></i>Generar OT
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

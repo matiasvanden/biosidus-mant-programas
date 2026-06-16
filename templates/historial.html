@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Historial{% endblock %}
+{% block content %}
+<h4 class="mb-4"><i class="bi bi-clock-history me-2"></i>Historial de OTs cerradas</h4>
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr><th>N° OT</th><th>Equipo</th><th>Técnico</th><th>Fecha realizado</th><th>Cerrado en</th><th>Observaciones</th></tr>
+            </thead>
+            <tbody>
+            {% for h in historial %}
+            <tr>
+                <td><strong>{{ h.nro_ot }}</strong></td>
+                <td>{{ h.nombre }}<br><small class="text-muted">{{ h.codigo }}</small></td>
+                <td>{{ h.tecnico or '-' }}</td>
+                <td>{{ h.fecha_realizado or '-' }}</td>
+                <td>{{ h.cerrado_en }}</td>
+                <td>{{ h.observaciones or '-' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Sin historial registrado aún.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Órdenes de Trabajo{% endblock %}
+{% block content %}
+<h4 class="mb-3"><i class="bi bi-file-earmark-text me-2"></i>Órdenes de Trabajo</h4>
+
+<div class="mb-3">
+    <a href="/ordenes" class="btn btn-sm {% if not estado_filtro %}btn-dark{% else %}btn-outline-dark{% endif %}">Todas</a>
+    <a href="/ordenes?estado=EMITIDA" class="btn btn-sm {% if estado_filtro == 'EMITIDA' %}btn-warning{% else %}btn-outline-warning{% endif %}">Emitidas</a>
+    <a href="/ordenes?estado=CERRADA" class="btn btn-sm {% if estado_filtro == 'CERRADA' %}btn-success{% else %}btn-outline-success{% endif %}">Cerradas</a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr><th>N° OT</th><th>Equipo</th><th>Emisión</th><th>Fecha límite</th><th>Estado</th><th>Email</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+            {% for ot in ordenes %}
+            <tr>
+                <td><strong>{{ ot.nro_ot }}</strong></td>
+                <td>{{ ot.nombre }}<br><small class="text-muted">{{ ot.codigo }}</small></td>
+                <td>{{ ot.fecha_emision }}</td>
+                <td>{{ ot.fecha_limite or '-' }}</td>
+                <td>
+                    <span class="badge bg-{{ 'success' if ot.estado == 'CERRADA' else 'warning text-dark' }}">
+                        {{ ot.estado }}
+                    </span>
+                </td>
+                <td>
+                    {% if ot.email_enviado %}
+                    <i class="bi bi-check-circle-fill text-success"></i>
+                    {% else %}
+                    <i class="bi bi-x-circle text-muted"></i>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="/ordenes/pdf/{{ ot.id }}" class="btn btn-sm btn-outline-secondary" target="_blank">
+                        <i class="bi bi-file-pdf"></i> PDF
+                    </a>
+                    {% if ot.estado != 'CERRADA' %}
+                    <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalCerrar{{ ot.id }}">
+                        <i class="bi bi-check2"></i> Cerrar
+                    </button>
+                    {% endif %}
+                </td>
+            </tr>
+
+            <!-- Modal cerrar OT -->
+            <div class="modal fade" id="modalCerrar{{ ot.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header bg-dark text-white">
+                            <h5 class="modal-title">Cerrar OT {{ ot.nro_ot }}</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form action="/ordenes/cerrar/{{ ot.id }}" method="post">
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Técnico que realizó el mantenimiento</label>
+                                    <input type="text" name="tecnico" class="form-control" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Observaciones</label>
+                                    <textarea name="observaciones" class="form-control" rows="3"></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-success">Confirmar cierre</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-4">No hay órdenes de trabajo.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

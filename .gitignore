@@ -1,0 +1,20 @@
+# Configuración con credenciales - nunca subir
+config.py
+
+# Base de datos local
+*.db
+
+# Archivos Excel con datos internos
+*.xlsx
+
+# Logs y PDFs generados
+logs/
+pdfs_ot/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Variables de entorno
+.env

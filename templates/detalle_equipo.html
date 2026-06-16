@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ equipo.nombre }}{% endblock %}
+{% block content %}
+<a href="/equipos" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left"></i> Volver</a>
+<h4 class="mb-3"><i class="bi bi-cpu me-2"></i>{{ equipo.nombre }}</h4>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-dark text-white">Datos del equipo</div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th>Código</th><td>{{ equipo.codigo }}</td></tr>
+                    <tr><th>Ubicación</th><td>{{ equipo.ubicacion or '-' }}</td></tr>
+                    <tr><th>Modelo</th><td>{{ equipo.modelo or '-' }}</td></tr>
+                    <tr><th>N° Serie</th><td>{{ equipo.nro_serie or '-' }}</td></tr>
+                    <tr><th>Frecuencia</th><td><span class="badge bg-primary">{{ equipo.frecuencia }}</span></td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="card-header bg-dark text-white">Último mantenimiento realizado</div>
+            <div class="card-body">
+                <p class="text-muted small mb-2">Ingresá la fecha del último mantenimiento. El sistema calculará el próximo automáticamente.</p>
+                <form action="/equipos/{{ equipo.id }}/editar-fecha" method="post" class="d-flex gap-2 align-items-end">
+                    <div class="flex-grow-1">
+                        <label class="form-label fw-bold">Fecha último mantenimiento</label>
+                        <input type="date" name="fecha_ultimo_mant" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-calendar-check me-1"></i>Guardar</button>
+                </form>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header bg-dark text-white">Emitir OT manual</div>
+            <div class="card-body">
+                <form action="/ordenes/emitir/{{ equipo.id }}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Observaciones (opcional)</label>
+                        <textarea name="observaciones" class="form-control" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-file-earmark-plus me-1"></i>Emitir OT</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header bg-dark text-white">Operaciones de mantenimiento</div>
+    <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>#</th><th>Descripción</th><th>Tipo</th></tr></thead>
+            <tbody>
+            {% for op in operaciones %}
+            <tr><td>{{ loop.index }}</td><td>{{ op.descripcion }}</td><td>{{ op.tipo or '-' }}</td></tr>
+            {% else %}
+            <tr><td colspan="3" class="text-muted text-center py-3">Sin operaciones registradas.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header bg-dark text-white">Historial de OTs</div>
+    <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>N° OT</th><th>Emisión</th><th>Límite</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+            {% for ot in ots %}
+            <tr>
+                <td>{{ ot.nro_ot }}</td>
+                <td>{{ ot.fecha_emision }}</td>
+                <td>{{ ot.fecha_limite or '-' }}</td>
+                <td><span class="badge bg-{{ 'success' if ot.estado == 'CERRADA' else 'warning' }}">{{ ot.estado }}</span></td>
+                <td><a href="/ordenes/pdf/{{ ot.id }}" class="btn btn-sm btn-outline-secondary" target="_blank"><i class="bi bi-file-pdf"></i></a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted text-center py-3">Sin OTs emitidas.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

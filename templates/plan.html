@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Plan de Mantenimiento{% endblock %}
+{% block content %}
+<h4 class="mb-4"><i class="bi bi-calendar3 me-2"></i>Plan de Mantenimiento</h4>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr><th>Código</th><th>Equipo</th><th>Ubicación</th><th>Frecuencia</th><th>Último Mant.</th><th>Próximo Mant.</th><th>Estado</th></tr>
+            </thead>
+            <tbody>
+            {% for r in registros %}
+            <tr class="{% if r.fecha_proximo_mant and r.fecha_proximo_mant < hoy %}table-danger{% elif r.fecha_proximo_mant and r.fecha_proximo_mant <= limite %}table-warning{% endif %}">
+                <td><code>{{ r.codigo }}</code></td>
+                <td>{{ r.nombre }}</td>
+                <td>{{ r.ubicacion or '-' }}</td>
+                <td><span class="badge bg-secondary">{{ r.frecuencia }}</span></td>
+                <td>{{ r.fecha_ultimo_mant or 'Sin registro' }}</td>
+                <td><strong>{{ r.fecha_proximo_mant or '-' }}</strong></td>
+                <td>
+                    {% if not r.fecha_proximo_mant %}
+                    <span class="badge bg-secondary">Sin fecha</span>
+                    {% elif r.fecha_proximo_mant < hoy %}
+                    <span class="badge bg-danger">Vencido</span>
+                    {% elif r.fecha_proximo_mant <= limite %}
+                    <span class="badge bg-warning text-dark">Por vencer</span>
+                    {% else %}
+                    <span class="badge bg-success">Al día</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-4">Sin datos. Importá el Excel primero.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

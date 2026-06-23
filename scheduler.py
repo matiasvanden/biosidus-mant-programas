@@ -148,18 +148,29 @@ def emitir_ot(equipo_id, observaciones="", manual=False):
         conn.close()
         return None
 
-    plan = conn.execute(
-        "SELECT fecha_proximo_mant FROM plan_mantenimiento WHERE equipo_id = ?", (equipo_id,)
-    ).fetchone()
-
-    if plan and plan["fecha_proximo_mant"]:
-        fecha_venc = datetime.strptime(plan["fecha_proximo_mant"], "%Y-%m-%d")
-        ultimo_dia = calendar.monthrange(fecha_venc.year, fecha_venc.month)[1]
-        fecha_limite = fecha_venc.replace(day=ultimo_dia).strftime("%Y-%m-%d")
-    else:
+    if manual:
+        # OT por imprevisto: fecha límite a un mes de la emisión
         hoy_dt = datetime.now()
-        ultimo_dia = calendar.monthrange(hoy_dt.year, hoy_dt.month)[1]
-        fecha_limite = hoy_dt.replace(day=ultimo_dia).strftime("%Y-%m-%d")
+        mes = hoy_dt.month + 1
+        anio = hoy_dt.year
+        if mes > 12:
+            mes = 1
+            anio += 1
+        dia = min(hoy_dt.day, calendar.monthrange(anio, mes)[1])
+        fecha_limite = hoy_dt.replace(year=anio, month=mes, day=dia).strftime("%Y-%m-%d")
+    else:
+        # OT preventiva: fecha límite = último día del mes en que vence el plan
+        plan = conn.execute(
+            "SELECT fecha_proximo_mant FROM plan_mantenimiento WHERE equipo_id = ?", (equipo_id,)
+        ).fetchone()
+        if plan and plan["fecha_proximo_mant"]:
+            fecha_venc = datetime.strptime(plan["fecha_proximo_mant"], "%Y-%m-%d")
+            ultimo_dia = calendar.monthrange(fecha_venc.year, fecha_venc.month)[1]
+            fecha_limite = fecha_venc.replace(day=ultimo_dia).strftime("%Y-%m-%d")
+        else:
+            hoy_dt = datetime.now()
+            ultimo_dia = calendar.monthrange(hoy_dt.year, hoy_dt.month)[1]
+            fecha_limite = hoy_dt.replace(day=ultimo_dia).strftime("%Y-%m-%d")
 
     tipo = "IMPREVISTO" if manual else "PREVENTIVO"
 

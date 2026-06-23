@@ -85,11 +85,11 @@ def enviar_alerta_ot(ot_id: int) -> bool:
         conn.commit()
         conn.close()
 
-        print(f"[EMAIL] ✓ Alerta enviada para OT {ot['nro_ot']}")
+        print(f"[EMAIL] Alerta enviada para OT {ot['nro_ot']}")
         return True
 
     except Exception as e:
-        print(f"[EMAIL] ✗ Error al enviar: {e}")
+        print(f"[EMAIL] Error al enviar: {e}")
         return False
 
 
@@ -195,10 +195,10 @@ def test_email():
             server.login(EMAIL_SENDER, password)
             server.sendmail(EMAIL_SENDER, [EMAIL_SENDER], msg.as_string())
 
-        print("[EMAIL] ✓ Email de prueba enviado correctamente.")
+        print("[EMAIL] Email de prueba enviado correctamente.")
         return True
     except Exception as e:
-        print(f"[EMAIL] ✗ Error: {e}")
+        print(f"[EMAIL] Error: {e}")
         return False
 
 

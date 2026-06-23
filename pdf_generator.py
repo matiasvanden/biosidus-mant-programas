@@ -192,7 +192,7 @@ def generar_pdf_ot(ot_id: int) -> str | None:
     ))
 
     doc.build(story)
-    print(f"[PDF] ✓ Generado: {pdf_path}")
+    print(f"[PDF] Generado: {pdf_path}")
     return pdf_path
 
 
@@ -273,7 +273,7 @@ def generar_pdf_calibracion(oc_id: int) -> str | None:
     th = lambda t: Paragraph(f"<b>{t}</b>", ParagraphStyle("th", fontSize=8, textColor=colors.white, alignment=TA_CENTER))
     inst_data = [[
         th("N° INTERNO"), th("INSTRUMENTO"), th("MARCA / MODELO"),
-        th("N° SERIE"), th("UBIC. TÉCNICA"), th("ÚLT. CALIB."), th("REALIZADO")
+        th("N° SERIE"), th("UBIC. TÉCNICA"), th("FECHA REALIZADO")
     ]]
     for inst in instrumentos:
         cel = lambda t: Paragraph(str(t or "—"), ParagraphStyle("cel", fontSize=7))
@@ -283,10 +283,9 @@ def generar_pdf_calibracion(oc_id: int) -> str | None:
             cel(f"{inst.get('marca','') or ''} {inst.get('modelo','') or ''}".strip()),
             cel(inst.get("nro_serie", "")),
             cel(inst.get("ubicacion_tecnica", "")),
-            cel(inst.get("fecha_ultima_calibracion", "")),
-            "",  # check realizado
+            "",  # fecha realizado (se completa a mano)
         ])
-    t_inst = Table(inst_data, colWidths=[2.6*cm, 3*cm, 3.2*cm, 2.2*cm, 2.2*cm, 2.3*cm, 2.5*cm])
+    t_inst = Table(inst_data, colWidths=[2.8*cm, 3.5*cm, 3.5*cm, 2.5*cm, 2.7*cm, 3*cm])
     t_inst.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), AZUL),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, GRIS]),

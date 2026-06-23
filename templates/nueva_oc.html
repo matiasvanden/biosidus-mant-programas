@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Nueva OC Manual{% endblock %}
+{% block content %}
+
+<div class="page-title"><i class="bi bi-plus-circle"></i> Nueva Orden de Calibración Manual</div>
+
+<form method="post" action="/calibraciones/nueva">
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center gap-2" style="background: var(--azul);">
+            <i class="bi bi-info-circle-fill text-warning"></i>
+            <span class="text-white fw-semibold">Seleccioná los instrumentos a calibrar</span>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-warning d-flex gap-2 mb-3">
+                <i class="bi bi-info-circle-fill mt-1 flex-shrink-0"></i>
+                <div>Los instrumentos seleccionados se agruparán automáticamente en órdenes separadas por equipo.</div>
+            </div>
+            <div class="mb-3">
+                <textarea name="observaciones" class="form-control" rows="2"
+                    placeholder="Observaciones (ej: calibración por proveedor externo)"></textarea>
+            </div>
+            <div class="table-responsive" style="max-height: 420px; overflow-y:auto;">
+                <table class="table table-hover table-sm">
+                    <thead class="table-light" style="position:sticky; top:0;">
+                        <tr>
+                            <th width="40"></th>
+                            <th>N° Interno</th>
+                            <th>Instrumento</th>
+                            <th>Equipo vinculado</th>
+                            <th>Próxima calib.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for i in instrumentos %}
+                    <tr>
+                        <td><input type="checkbox" name="instrumento_ids" value="{{ i.id }}" class="form-check-input"></td>
+                        <td><code>{{ i.codigo_interno }}</code></td>
+                        <td>{{ i.descripcion }}</td>
+                        <td><small>{{ i.equipo_texto or '—' }}</small></td>
+                        <td><small>{{ i.fecha_proxima_calibracion or '—' }}</small></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex gap-2 justify-content-end">
+        <a href="/calibraciones" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Cancelar</a>
+        <button type="submit" class="btn btn-warning fw-semibold"><i class="bi bi-file-earmark-plus-fill me-1"></i>Generar OC</button>
+    </div>
+</form>
+
+{% endblock %}

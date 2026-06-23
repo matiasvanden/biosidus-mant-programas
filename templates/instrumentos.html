@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Instrumentos{% endblock %}
+{% block content %}
+
+<div class="page-title"><i class="bi bi-speedometer"></i> Instrumentos a calibrar</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>N° Interno</th>
+                    <th>Instrumento</th>
+                    <th>Equipo vinculado</th>
+                    <th>Ubicación Téc.</th>
+                    <th>Frecuencia</th>
+                    <th>Última Calib.</th>
+                    <th>Próxima Calib.</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for i in instrumentos %}
+            <tr>
+                <td><code>{{ i.codigo_interno }}</code></td>
+                <td>{{ i.descripcion }}</td>
+                <td><small>{{ i.equipo_texto or '—' }}</small></td>
+                <td><small class="text-muted">{{ i.ubicacion_tecnica or '—' }}</small></td>
+                <td><span class="badge bg-secondary">{{ i.frecuencia_calibracion }}</span></td>
+                <td><small>{{ i.fecha_ultima_calibracion or '—' }}</small></td>
+                <td><strong>{{ i.fecha_proxima_calibracion or '—' }}</strong></td>
+                <td>
+                    <a href="/calibraciones/instrumentos/{{ i.id }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-eye"></i> Ver
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="text-center text-muted py-5">
+                    <i class="bi bi-inbox" style="font-size:2rem;"></i>
+                    <div class="mt-2">No hay instrumentos. Importá el plan de calibraciones desde el botón "Importar Excel".</div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

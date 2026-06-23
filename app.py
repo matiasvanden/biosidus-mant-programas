@@ -34,13 +34,20 @@ def index():
     este_mes = [e for e in por_vencer if e["fecha_proximo_mant"] <= fin_mes_actual.strftime("%Y-%m-%d")]
     proximo_mes = [e for e in por_vencer if e["fecha_proximo_mant"] > fin_mes_actual.strftime("%Y-%m-%d")]
 
+    # Calibraciones
+    from calibraciones import get_instrumentos_para_alerta, get_instrumentos_vencidos
+    calib_por_vencer = get_instrumentos_para_alerta()
+    calib_vencidas = get_instrumentos_vencidos()
+
     return render_template("index.html",
                            por_vencer=por_vencer,
                            este_mes=este_mes,
                            proximo_mes=proximo_mes,
                            vencidos=vencidos,
                            total_equipos=total_equipos,
-                           ordenes_activas=len(ordenes_activas))
+                           ordenes_activas=len(ordenes_activas),
+                           calib_por_vencer=calib_por_vencer,
+                           calib_vencidas=calib_vencidas)
 
 
 # ─── EQUIPOS ─────────────────────────────────────────────────
@@ -216,12 +223,93 @@ def editar_fecha(eid):
     return redirect(url_for("detalle_equipo", eid=eid))
 
 
+# ─── CALIBRACIONES ────────────────────────────────────────────
+
+@app.route("/calibraciones")
+def calibraciones():
+    from database import get_ordenes_calibracion
+    estado = request.args.get("estado", None)
+    lista = get_ordenes_calibracion(estado=estado)
+    return render_template("calibraciones.html", ordenes=lista, estado_filtro=estado)
+
+
+@app.route("/calibraciones/instrumentos")
+def instrumentos():
+    from database import get_instrumentos
+    lista = get_instrumentos(solo_activos=False)
+    return render_template("instrumentos.html", instrumentos=lista)
+
+
+@app.route("/calibraciones/instrumentos/<int:iid>")
+def detalle_instrumento(iid):
+    from database import get_instrumento
+    inst = get_instrumento(iid)
+    if not inst:
+        flash("Instrumento no encontrado.", "danger")
+        return redirect(url_for("instrumentos"))
+    return render_template("detalle_instrumento.html", inst=inst)
+
+
+@app.route("/calibraciones/oc/<int:oc_id>")
+def detalle_oc(oc_id):
+    from database import get_instrumentos_de_oc, get_conn
+    conn = get_conn()
+    oc = conn.execute("SELECT * FROM ordenes_calibracion WHERE id = ?", (oc_id,)).fetchone()
+    conn.close()
+    if not oc:
+        flash("Orden de calibración no encontrada.", "danger")
+        return redirect(url_for("calibraciones"))
+    instrumentos_oc = get_instrumentos_de_oc(oc_id)
+    return render_template("detalle_oc.html", oc=dict(oc), instrumentos=instrumentos_oc)
+
+
+@app.route("/calibraciones/nueva", methods=["GET", "POST"])
+def nueva_oc_manual():
+    from database import get_instrumentos
+    if request.method == "POST":
+        from calibraciones import emitir_oc_manual
+        ids = request.form.getlist("instrumento_ids")
+        obs = request.form.get("observaciones", "")
+        if not ids:
+            flash("Seleccioná al menos un instrumento.", "danger")
+            return redirect(url_for("nueva_oc_manual"))
+        resultados = emitir_oc_manual([int(i) for i in ids], obs)
+        flash(f"{len(resultados)} orden(es) de calibración creada(s).", "success")
+        return redirect(url_for("calibraciones"))
+
+    lista = get_instrumentos()
+    return render_template("nueva_oc.html", instrumentos=lista)
+
+
+@app.route("/calibraciones/cerrar/<int:oc_id>", methods=["POST"])
+def cerrar_calibracion(oc_id):
+    from database import cerrar_oc
+    tecnico = request.form.get("tecnico", "")
+    proveedor = request.form.get("proveedor", "")
+    obs = request.form.get("observaciones", "")
+    cerrar_oc(oc_id, tecnico, proveedor, obs)
+    flash("Orden de calibración cerrada. Fechas de instrumentos actualizadas.", "success")
+    return redirect(url_for("calibraciones"))
+
+
+@app.route("/calibraciones/pdf/<int:oc_id>")
+def ver_pdf_calibracion(oc_id):
+    conn = get_conn()
+    oc = conn.execute("SELECT pdf_path FROM ordenes_calibracion WHERE id = ?", (oc_id,)).fetchone()
+    conn.close()
+    if oc and oc["pdf_path"] and os.path.exists(oc["pdf_path"]):
+        return send_file(oc["pdf_path"], as_attachment=False)
+    flash("PDF no encontrado.", "warning")
+    return redirect(url_for("calibraciones"))
+
+
 # ─── IMPORTAR EXCEL ───────────────────────────────────────────
 
 @app.route("/importar", methods=["POST"])
 def importar():
     from importer import importar_inventario
-    from config import EXCEL_INVENTARIO_PATH
+    from calibraciones import importar_calibraciones
+    from config import EXCEL_INVENTARIO_PATH, EXCEL_CALIBRACIONES_PATH
     import os
 
     mensajes = []
@@ -238,11 +326,24 @@ def importar():
     if os.path.exists(EXCEL_INVENTARIO_PATH):
         importados, actualizados = importar_inventario(EXCEL_INVENTARIO_PATH)
         if importados is not None:
-            mensajes.append(f"Inventario actualizado: {importados} nuevos, {actualizados} equipos actualizados.")
+            mensajes.append(f"Inventario: {importados} nuevos, {actualizados} actualizados.")
         else:
             errores.append("No se pudo leer el Excel de inventario de equipos.")
     else:
         errores.append(f"No se encontró el inventario en: {EXCEL_INVENTARIO_PATH}")
+
+    # 3. Importar plan de calibraciones si el archivo existe
+    if os.path.exists(EXCEL_CALIBRACIONES_PATH):
+        r = importar_calibraciones(EXCEL_CALIBRACIONES_PATH)
+        if r is not None:
+            msg = f"Calibraciones: {r['nuevos']} nuevos, {r['actualizados']} actualizados."
+            if r["sin_vinculo"]:
+                msg += f" ({len(r['sin_vinculo'])} instrumentos sin equipo vinculado)"
+            mensajes.append(msg)
+        else:
+            errores.append("No se pudo leer el Excel de calibraciones.")
+    else:
+        errores.append(f"No se encontró el plan de calibraciones en: {EXCEL_CALIBRACIONES_PATH}")
 
     actualizar_plan()
 

@@ -13,7 +13,9 @@ os.chdir(r"D:\biosidus-mant-programas")
 
 from database import init_db
 from scheduler import run_daily_check
+from calibraciones import run_calibracion_check
 
 if __name__ == "__main__":
     init_db()
     run_daily_check()
+    run_calibracion_check()

@@ -52,6 +52,56 @@
     </div>
 </div>
 
+<!-- Calibraciones -->
+{% if calib_vencidas or calib_por_vencer %}
+<div class="row g-3 mb-4">
+    {% if calib_vencidas %}
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white d-flex align-items-center gap-2">
+                <i class="bi bi-rulers"></i><span>Calibraciones VENCIDAS</span>
+                <span class="badge bg-white text-danger ms-auto">{{ calib_vencidas|length }}</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>N° Interno</th><th>Instrumento</th><th>Equipo</th><th>Venció</th></tr></thead>
+                    <tbody>
+                    {% for i in calib_vencidas %}
+                    <tr><td><code>{{ i.codigo_interno }}</code></td><td>{{ i.descripcion }}</td>
+                        <td><small>{{ i.equipo_texto }}</small></td>
+                        <td><span class="badge bg-danger">{{ i.fecha_proxima_calibracion }}</span></td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if calib_por_vencer %}
+    <div class="col-md-6">
+        <div class="card border-primary">
+            <div class="card-header d-flex align-items-center gap-2" style="background:#e8f1fb;">
+                <i class="bi bi-rulers text-primary"></i><span class="fw-semibold">Calibraciones del próximo mes</span>
+                <span class="badge bg-primary ms-auto">{{ calib_por_vencer|length }}</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>N° Interno</th><th>Instrumento</th><th>Equipo</th><th>Vence</th></tr></thead>
+                    <tbody>
+                    {% for i in calib_por_vencer %}
+                    <tr><td><code>{{ i.codigo_interno }}</code></td><td>{{ i.descripcion }}</td>
+                        <td><small>{{ i.equipo_texto }}</small></td>
+                        <td>{{ i.fecha_proxima_calibracion }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
 <!-- Vencidos -->
 {% if vencidos %}
 <div class="card mb-4">

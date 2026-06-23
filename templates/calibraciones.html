@@ -62,6 +62,10 @@
                         <i class="bi bi-check2"></i> Cerrar
                     </button>
                     {% endif %}
+                    <form action="/calibraciones/eliminar/{{ oc.id }}" method="post" class="d-inline"
+                          onsubmit="return confirm('¿Eliminar la OC {{ oc.nro_oc }}? Esta acción no se puede deshacer.');">
+                        <button class="btn btn-sm btn-outline-danger" title="Eliminar OC"><i class="bi bi-trash"></i></button>
+                    </form>
                 </td>
             </tr>
 

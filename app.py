@@ -36,8 +36,18 @@ def index():
 
     # Calibraciones
     from calibraciones import get_instrumentos_para_alerta, get_instrumentos_vencidos
+    from database import get_instrumentos
     calib_por_vencer = get_instrumentos_para_alerta()
     calib_vencidas = get_instrumentos_vencidos()
+    todos_instrumentos = get_instrumentos()
+    total_instrumentos = len(todos_instrumentos)
+
+    # Próximas calibraciones (las más cercanas por fecha, para vista del plan)
+    hoy_str = date.today().strftime("%Y-%m-%d")
+    proximas_calib = sorted(
+        [i for i in todos_instrumentos if i.get("fecha_proxima_calibracion") and i["fecha_proxima_calibracion"] >= hoy_str],
+        key=lambda i: i["fecha_proxima_calibracion"]
+    )[:8]
 
     return render_template("index.html",
                            por_vencer=por_vencer,
@@ -47,7 +57,9 @@ def index():
                            total_equipos=total_equipos,
                            ordenes_activas=len(ordenes_activas),
                            calib_por_vencer=calib_por_vencer,
-                           calib_vencidas=calib_vencidas)
+                           calib_vencidas=calib_vencidas,
+                           total_instrumentos=total_instrumentos,
+                           proximas_calib=proximas_calib)
 
 
 # ─── EQUIPOS ─────────────────────────────────────────────────
@@ -157,6 +169,23 @@ def cerrar(ot_id):
     actualizar_plan()
 
     flash("OT cerrada y plan actualizado.", "success")
+    return redirect(url_for("ordenes"))
+
+
+@app.route("/ordenes/eliminar/<int:ot_id>", methods=["POST"])
+def eliminar_ot(ot_id):
+    conn = get_conn()
+    ot = conn.execute("SELECT pdf_path FROM ordenes_trabajo WHERE id = ?", (ot_id,)).fetchone()
+    if ot and ot["pdf_path"] and os.path.exists(ot["pdf_path"]):
+        try:
+            os.remove(ot["pdf_path"])
+        except OSError:
+            pass
+    conn.execute("DELETE FROM historial_ot WHERE ot_id = ?", (ot_id,))
+    conn.execute("DELETE FROM ordenes_trabajo WHERE id = ?", (ot_id,))
+    conn.commit()
+    conn.close()
+    flash("Orden de trabajo eliminada.", "success")
     return redirect(url_for("ordenes"))
 
 
@@ -289,6 +318,24 @@ def cerrar_calibracion(oc_id):
     obs = request.form.get("observaciones", "")
     cerrar_oc(oc_id, tecnico, proveedor, obs)
     flash("Orden de calibración cerrada. Fechas de instrumentos actualizadas.", "success")
+    return redirect(url_for("calibraciones"))
+
+
+@app.route("/calibraciones/eliminar/<int:oc_id>", methods=["POST"])
+def eliminar_oc(oc_id):
+    conn = get_conn()
+    oc = conn.execute("SELECT pdf_path FROM ordenes_calibracion WHERE id = ?", (oc_id,)).fetchone()
+    if oc and oc["pdf_path"] and os.path.exists(oc["pdf_path"]):
+        try:
+            os.remove(oc["pdf_path"])
+        except OSError:
+            pass
+    conn.execute("DELETE FROM oc_instrumentos WHERE oc_id = ?", (oc_id,))
+    conn.execute("DELETE FROM historial_calibracion WHERE oc_id = ?", (oc_id,))
+    conn.execute("DELETE FROM ordenes_calibracion WHERE id = ?", (oc_id,))
+    conn.commit()
+    conn.close()
+    flash("Orden de calibración eliminada.", "success")
     return redirect(url_for("calibraciones"))
 
 

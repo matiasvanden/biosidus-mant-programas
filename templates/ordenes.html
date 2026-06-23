@@ -78,6 +78,10 @@
                         <i class="bi bi-check2"></i> Cerrar
                     </button>
                     {% endif %}
+                    <form action="/ordenes/eliminar/{{ ot.id }}" method="post" class="d-inline"
+                          onsubmit="return confirm('¿Eliminar la OT {{ ot.nro_ot }}? Esta acción no se puede deshacer.');">
+                        <button class="btn btn-sm btn-outline-danger" title="Eliminar OT"><i class="bi bi-trash"></i></button>
+                    </form>
                 </td>
             </tr>
 

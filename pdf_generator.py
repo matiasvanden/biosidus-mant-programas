@@ -301,7 +301,7 @@ def generar_pdf_calibracion(oc_id: int) -> str | None:
     # --- OBSERVACIONES (proveedor externo, etc.) ---
     obs_data = [
         [Paragraph("<b>OBSERVACIONES</b>", ParagraphStyle("obs", fontSize=10, textColor=colors.white))],
-        [Paragraph(oc.get("observaciones", "") or "<font color='grey'>Indicar si la calibración la realiza un proveedor externo, n° de certificado, etc.</font>",
+        [Paragraph(oc.get("observaciones", "") or "",
                    ParagraphStyle("obsv", fontSize=8))],
     ]
     t_obs = Table(obs_data, colWidths=[18*cm])

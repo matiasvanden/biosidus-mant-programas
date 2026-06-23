@@ -34,20 +34,12 @@ def index():
     este_mes = [e for e in por_vencer if e["fecha_proximo_mant"] <= fin_mes_actual.strftime("%Y-%m-%d")]
     proximo_mes = [e for e in por_vencer if e["fecha_proximo_mant"] > fin_mes_actual.strftime("%Y-%m-%d")]
 
-    # Calibraciones
+    # Calibraciones (solo resumen para el dashboard, el detalle vive en /calibraciones/plan)
     from calibraciones import get_instrumentos_para_alerta, get_instrumentos_vencidos
     from database import get_instrumentos
     calib_por_vencer = get_instrumentos_para_alerta()
     calib_vencidas = get_instrumentos_vencidos()
-    todos_instrumentos = get_instrumentos()
-    total_instrumentos = len(todos_instrumentos)
-
-    # Próximas calibraciones (las más cercanas por fecha, para vista del plan)
-    hoy_str = date.today().strftime("%Y-%m-%d")
-    proximas_calib = sorted(
-        [i for i in todos_instrumentos if i.get("fecha_proxima_calibracion") and i["fecha_proxima_calibracion"] >= hoy_str],
-        key=lambda i: i["fecha_proxima_calibracion"]
-    )[:8]
+    total_instrumentos = len(get_instrumentos())
 
     return render_template("index.html",
                            por_vencer=por_vencer,
@@ -58,8 +50,7 @@ def index():
                            ordenes_activas=len(ordenes_activas),
                            calib_por_vencer=calib_por_vencer,
                            calib_vencidas=calib_vencidas,
-                           total_instrumentos=total_instrumentos,
-                           proximas_calib=proximas_calib)
+                           total_instrumentos=total_instrumentos)
 
 
 # ─── EQUIPOS ─────────────────────────────────────────────────
@@ -82,11 +73,19 @@ def detalle_equipo(eid):
     ots = conn.execute("""
         SELECT * FROM ordenes_trabajo WHERE equipo_id = ? ORDER BY fecha_emision DESC
     """, (eid,)).fetchall()
+    instrumentos = conn.execute("""
+        SELECT * FROM instrumentos WHERE equipo_id = ? ORDER BY codigo_interno
+    """, (eid,)).fetchall()
+    ocs = conn.execute("""
+        SELECT * FROM ordenes_calibracion WHERE equipo_id = ? ORDER BY fecha_emision DESC
+    """, (eid,)).fetchall()
     conn.close()
     return render_template("detalle_equipo.html",
                            equipo=equipo,
                            operaciones=operaciones,
-                           ots=[dict(o) for o in ots])
+                           ots=[dict(o) for o in ots],
+                           instrumentos=[dict(i) for i in instrumentos],
+                           ocs=[dict(o) for o in ocs])
 
 
 # ─── PLAN DE MANTENIMIENTO ────────────────────────────────────
@@ -266,7 +265,9 @@ def calibraciones():
 def instrumentos():
     from database import get_instrumentos
     lista = get_instrumentos(solo_activos=False)
-    return render_template("instrumentos.html", instrumentos=lista)
+    hoy = date.today().strftime("%Y-%m-%d")
+    limite = (date.today() + timedelta(days=30)).strftime("%Y-%m-%d")
+    return render_template("instrumentos.html", instrumentos=lista, hoy=hoy, limite=limite)
 
 
 @app.route("/calibraciones/instrumentos/<int:iid>")

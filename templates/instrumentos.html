@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Instrumentos{% endblock %}
+{% block title %}Plan de Calibraciones{% endblock %}
 {% block content %}
 
-<div class="page-title"><i class="bi bi-speedometer"></i> Instrumentos a calibrar</div>
+<div class="page-title"><i class="bi bi-rulers"></i> Plan de Calibraciones</div>
 
 <div class="card">
     <div class="card-body p-0">
@@ -16,12 +16,13 @@
                     <th>Frecuencia</th>
                     <th>Última Calib.</th>
                     <th>Próxima Calib.</th>
+                    <th>Estado</th>
                     <th></th>
                 </tr>
             </thead>
             <tbody>
             {% for i in instrumentos %}
-            <tr>
+            <tr class="{% if i.fecha_proxima_calibracion and i.fecha_proxima_calibracion < hoy %}table-danger{% elif i.fecha_proxima_calibracion and i.fecha_proxima_calibracion <= limite %}table-warning{% endif %}">
                 <td><code>{{ i.codigo_interno }}</code></td>
                 <td>{{ i.descripcion }}</td>
                 <td><small>{{ i.equipo_texto or '—' }}</small></td>
@@ -30,6 +31,17 @@
                 <td><small>{{ i.fecha_ultima_calibracion or '—' }}</small></td>
                 <td><strong>{{ i.fecha_proxima_calibracion or '—' }}</strong></td>
                 <td>
+                    {% if not i.fecha_proxima_calibracion %}
+                        <span class="badge bg-secondary">Sin fecha</span>
+                    {% elif i.fecha_proxima_calibracion < hoy %}
+                        <span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Vencido</span>
+                    {% elif i.fecha_proxima_calibracion <= limite %}
+                        <span class="badge bg-warning text-dark"><i class="bi bi-clock-fill me-1"></i>Por vencer</span>
+                    {% else %}
+                        <span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>Al día</span>
+                    {% endif %}
+                </td>
+                <td>
                     <a href="/calibraciones/instrumentos/{{ i.id }}" class="btn btn-sm btn-outline-primary">
                         <i class="bi bi-eye"></i> Ver
                     </a>
@@ -37,7 +49,7 @@
             </tr>
             {% else %}
             <tr>
-                <td colspan="8" class="text-center text-muted py-5">
+                <td colspan="9" class="text-center text-muted py-5">
                     <i class="bi bi-inbox" style="font-size:2rem;"></i>
                     <div class="mt-2">No hay instrumentos. Importá el plan de calibraciones desde el botón "Importar Excel".</div>
                 </td>

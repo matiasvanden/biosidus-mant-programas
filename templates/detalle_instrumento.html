@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ inst.descripcion }}{% endblock %}
+{% block content %}
+
+<a href="/calibraciones/instrumentos" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left"></i> Volver</a>
+
+<div class="page-title">
+    <i class="bi bi-speedometer"></i> {{ inst.descripcion }}
+    <code class="ms-2 fs-6">{{ inst.codigo_interno }}</code>
+</div>
+
+<div class="row g-3">
+    <!-- Datos del instrumento -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header" style="background: var(--azul);"><span class="text-white fw-semibold">Datos del instrumento</span></div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th width="40%">N° Interno</th><td>{{ inst.codigo_interno }}</td></tr>
+                    <tr><th>Descripción</th><td>{{ inst.descripcion }}</td></tr>
+                    <tr><th>Marca</th><td>{{ inst.marca or '—' }}</td></tr>
+                    <tr><th>Modelo</th><td>{{ inst.modelo or '—' }}</td></tr>
+                    <tr><th>N° Serie</th><td>{{ inst.nro_serie or '—' }}</td></tr>
+                    <tr><th>Frecuencia calib.</th><td><span class="badge bg-secondary">{{ inst.frecuencia_calibracion }}</span></td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vínculo y ubicación -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header" style="background: var(--azul);"><span class="text-white fw-semibold">Vínculo y ubicación</span></div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th width="40%">Equipo vinculado</th><td>{{ inst.equipo_texto or '—' }}</td></tr>
+                    {% if inst.equipo_codigo %}
+                    <tr><th>Código equipo</th><td><a href="/equipos/{{ inst.equipo_id }}"><code>{{ inst.equipo_codigo }}</code></a></td></tr>
+                    {% endif %}
+                    <tr><th>Sector</th><td>{{ inst.sector or '—' }}</td></tr>
+                    <tr><th>Ubicación</th><td>{{ inst.ubicacion or '—' }}</td></tr>
+                    <tr><th>Ubicación técnica</th><td>{{ inst.ubicacion_tecnica or '—' }}</td></tr>
+                    <tr><th>Proveedor</th><td>{{ inst.proveedor or '—' }}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Datos técnicos -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-secondary text-white fw-semibold">Datos técnicos</div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th width="40%">Resolución</th><td>{{ inst.resolucion or '—' }}</td></tr>
+                    <tr><th>Rangos del instrumento</th><td>{{ inst.rangos_instrumento or '—' }}</td></tr>
+                    <tr><th>Rangos de uso</th><td>{{ inst.rangos_uso or '—' }}</td></tr>
+                    <tr><th>Puntos de control</th><td>{{ inst.puntos_control or '—' }}</td></tr>
+                    <tr><th>Tolerancias</th><td>{{ inst.tolerancias or '—' }}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calibración y certificado patrón -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white fw-semibold">Calibración y certificado patrón</div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th width="40%">Última calibración</th><td>{{ inst.fecha_ultima_calibracion or '—' }}</td></tr>
+                    <tr><th>Próxima calibración</th><td><strong>{{ inst.fecha_proxima_calibracion or '—' }}</strong></td></tr>
+                    <tr><th>Certificado patrón</th><td>{{ inst.certificado_patron or '—' }}</td></tr>
+                    <tr><th>Venc. del patrón</th><td>{{ inst.vencimiento_patron or '—' }}</td></tr>
+                </table>
+                {% if inst.observaciones %}
+                <div class="alert alert-light border mt-2 mb-0 py-2">
+                    <small><strong>Observaciones:</strong> {{ inst.observaciones }}</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Órdenes de Calibración{% endblock %}
+{% block content %}
+
+<div class="page-title"><i class="bi bi-rulers"></i> Órdenes de Calibración</div>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex gap-2">
+        <a href="/calibraciones" class="btn btn-sm {% if not estado_filtro %}btn-dark{% else %}btn-outline-dark{% endif %}">Todas</a>
+        <a href="/calibraciones?estado=EMITIDA" class="btn btn-sm {% if estado_filtro == 'EMITIDA' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+            <i class="bi bi-hourglass-split me-1"></i>Emitidas
+        </a>
+        <a href="/calibraciones?estado=CERRADA" class="btn btn-sm {% if estado_filtro == 'CERRADA' %}btn-success{% else %}btn-outline-success{% endif %}">
+            <i class="bi bi-check2-circle me-1"></i>Cerradas
+        </a>
+    </div>
+    <a href="/calibraciones/nueva" class="btn btn-warning">
+        <i class="bi bi-plus-circle-fill me-1"></i>Nueva OC Manual
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>N° OC</th>
+                    <th>Equipo / Área</th>
+                    <th>Emisión</th>
+                    <th>Fecha límite</th>
+                    <th>Estado</th>
+                    <th>Email</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for oc in ordenes %}
+            <tr>
+                <td><strong>{{ oc.nro_oc }}</strong></td>
+                <td>{{ oc.equipo_texto }}</td>
+                <td><small>{{ oc.fecha_emision }}</small></td>
+                <td>{% if oc.fecha_limite %}<strong>{{ oc.fecha_limite }}</strong>{% else %}—{% endif %}</td>
+                <td>
+                    <span class="badge bg-{{ 'success' if oc.estado == 'CERRADA' else 'warning text-dark' }}">{{ oc.estado }}</span>
+                </td>
+                <td class="text-center">
+                    {% if oc.email_enviado %}
+                    <i class="bi bi-check-circle-fill text-success"></i>
+                    {% else %}
+                    <i class="bi bi-dash-circle text-muted"></i>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="/calibraciones/oc/{{ oc.id }}" class="btn btn-sm btn-outline-primary" title="Ver detalle">
+                        <i class="bi bi-eye"></i>
+                    </a>
+                    <a href="/calibraciones/pdf/{{ oc.id }}" class="btn btn-sm btn-outline-secondary" target="_blank" title="Ver PDF">
+                        <i class="bi bi-file-pdf"></i>
+                    </a>
+                    {% if oc.estado != 'CERRADA' %}
+                    <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalCerrarOC{{ oc.id }}">
+                        <i class="bi bi-check2"></i> Cerrar
+                    </button>
+                    {% endif %}
+                    <form action="/calibraciones/eliminar/{{ oc.id }}" method="post" class="d-inline"
+                          onsubmit="return confirm('¿Eliminar la OC {{ oc.nro_oc }}? Esta acción no se puede deshacer.');">
+                        <button class="btn btn-sm btn-outline-danger" title="Eliminar OC"><i class="bi bi-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+
+            <!-- Modal cerrar OC -->
+            <div class="modal fade" id="modalCerrarOC{{ oc.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header" style="background: var(--azul);">
+                            <h5 class="modal-title text-white"><i class="bi bi-check2-circle me-2"></i>Cerrar OC {{ oc.nro_oc }}</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form action="/calibraciones/cerrar/{{ oc.id }}" method="post">
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Técnico responsable</label>
+                                    <input type="text" name="tecnico" class="form-control" placeholder="Nombre del técnico">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Proveedor (si fue externo)</label>
+                                    <input type="text" name="proveedor" class="form-control" placeholder="Ej: LENOR, METRIS S.R.L.">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Observaciones</label>
+                                    <textarea name="observaciones" class="form-control" rows="2"></textarea>
+                                </div>
+                                <div class="alert alert-info py-2 mb-0">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Al cerrar, se recalculará la próxima calibración de todos los instrumentos de esta orden.
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>Confirmar cierre</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <tr>
+                <td colspan="7" class="text-center text-muted py-5">
+                    <i class="bi bi-inbox" style="font-size:2rem;"></i>
+                    <div class="mt-2">No hay órdenes de calibración.</div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

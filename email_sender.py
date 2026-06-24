@@ -85,11 +85,99 @@ def enviar_alerta_ot(ot_id: int) -> bool:
         conn.commit()
         conn.close()
 
-        print(f"[EMAIL] ✓ Alerta enviada para OT {ot['nro_ot']}")
+        print(f"[EMAIL] Alerta enviada para OT {ot['nro_ot']}")
         return True
 
     except Exception as e:
-        print(f"[EMAIL] ✗ Error al enviar: {e}")
+        print(f"[EMAIL] Error al enviar: {e}")
+        return False
+
+
+def enviar_alerta_calibracion(oc_id: int) -> bool:
+    """Envía email de alerta con PDF adjunto para una Orden de Calibración."""
+    conn = get_conn()
+    oc = conn.execute("SELECT * FROM ordenes_calibracion WHERE id = ?", (oc_id,)).fetchone()
+    instrumentos = conn.execute("""
+        SELECT i.* FROM instrumentos i
+        JOIN oc_instrumentos oi ON oi.instrumento_id = i.id
+        WHERE oi.oc_id = ?
+        ORDER BY i.codigo_interno
+    """, (oc_id,)).fetchall()
+    conn.close()
+
+    if not oc:
+        print(f"[EMAIL] OC {oc_id} no encontrada.")
+        return False
+
+    oc = dict(oc)
+    instrumentos = [dict(i) for i in instrumentos]
+
+    asunto = f"[CALIB] {oc['nro_oc']} - {oc['equipo_texto']} - Vence: {oc['fecha_limite']}"
+
+    filas_inst = ""
+    for inst in instrumentos:
+        filas_inst += f"""
+        <tr>
+            <td style="padding:5px; border:1px solid #ddd;">{inst['codigo_interno']}</td>
+            <td style="padding:5px; border:1px solid #ddd;">{inst.get('descripcion','')}</td>
+            <td style="padding:5px; border:1px solid #ddd;">{inst.get('ubicacion_tecnica','') or ''}</td>
+            <td style="padding:5px; border:1px solid #ddd;">{inst.get('fecha_proxima_calibracion','') or ''}</td>
+        </tr>"""
+
+    cuerpo = f"""
+    <html><body style="font-family: Arial, sans-serif;">
+    <h2 style="color: #003366;">{EMPRESA_NOMBRE}</h2>
+    <h3>Alerta de Calibración</h3>
+    <hr>
+    <p><b>N° OC:</b> {oc['nro_oc']}</p>
+    <p><b>Equipo / Área:</b> {oc['equipo_texto']}</p>
+    <p><b>Fecha límite:</b> <span style="color:red; font-weight:bold;">{oc['fecha_limite']}</span></p>
+    <h4>Instrumentos a calibrar:</h4>
+    <table style="border-collapse: collapse; width: 100%;">
+        <tr style="background:#003366; color:white;">
+            <th style="padding:6px; border:1px solid #ddd;">N° Interno</th>
+            <th style="padding:6px; border:1px solid #ddd;">Instrumento</th>
+            <th style="padding:6px; border:1px solid #ddd;">Ubicación Técnica</th>
+            <th style="padding:6px; border:1px solid #ddd;">Vencimiento</th>
+        </tr>
+        {filas_inst}
+    </table>
+    <br>
+    <p>Se adjunta la Orden de Calibración en formato PDF.</p>
+    <p style="color:#666; font-size:12px;">Mensaje generado automáticamente por el Sistema de Mantenimiento de {EMPRESA_NOMBRE}.</p>
+    </body></html>
+    """
+
+    try:
+        msg = MIMEMultipart("alternative")
+        msg["From"] = EMAIL_SENDER
+        msg["To"] = ", ".join(EMAIL_RECIPIENTS)
+        msg["Subject"] = asunto
+        msg.attach(MIMEText(cuerpo, "html"))
+
+        pdf_path = oc.get("pdf_path")
+        if pdf_path and os.path.exists(pdf_path):
+            with open(pdf_path, "rb") as f:
+                part = MIMEBase("application", "octet-stream")
+                part.set_payload(f.read())
+            encoders.encode_base64(part)
+            part.add_header("Content-Disposition", f"attachment; filename={os.path.basename(pdf_path)}")
+            msg.attach(part)
+
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+            server.starttls()
+            server.login(EMAIL_SENDER, EMAIL_PASSWORD.replace(" ", ""))
+            server.sendmail(EMAIL_SENDER, EMAIL_RECIPIENTS, msg.as_string())
+
+        conn = get_conn()
+        conn.execute("UPDATE ordenes_calibracion SET email_enviado = 1 WHERE id = ?", (oc_id,))
+        conn.commit()
+        conn.close()
+
+        print(f"[EMAIL] Alerta de calibración enviada para OC {oc['nro_oc']}")
+        return True
+    except Exception as e:
+        print(f"[EMAIL] Error al enviar calibración: {e}")
         return False
 
 
@@ -107,10 +195,10 @@ def test_email():
             server.login(EMAIL_SENDER, password)
             server.sendmail(EMAIL_SENDER, [EMAIL_SENDER], msg.as_string())
 
-        print("[EMAIL] ✓ Email de prueba enviado correctamente.")
+        print("[EMAIL] Email de prueba enviado correctamente.")
         return True
     except Exception as e:
-        print(f"[EMAIL] ✗ Error: {e}")
+        print(f"[EMAIL] Error: {e}")
         return False
 
 

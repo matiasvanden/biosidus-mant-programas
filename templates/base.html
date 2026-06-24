@@ -175,16 +175,28 @@
             <i class="bi bi-calendar3"></i> Plan de Mantenimiento
         </a>
     </nav>
-    <div class="sidebar-section mt-2">Órdenes</div>
+    <div class="sidebar-section mt-2">Mantenimiento</div>
     <nav class="nav flex-column">
         <a class="nav-link {% if request.path == '/ordenes' %}active{% endif %}" href="/ordenes">
-            <i class="bi bi-file-earmark-text"></i> Ver Órdenes
+            <i class="bi bi-file-earmark-text"></i> Órdenes de Trabajo
         </a>
         <a class="nav-link {% if '/ordenes/nueva' in request.path %}active{% endif %}" href="/ordenes/nueva">
             <i class="bi bi-plus-circle"></i> OT por Imprevisto
         </a>
         <a class="nav-link {% if '/historial' in request.path %}active{% endif %}" href="/historial">
             <i class="bi bi-clock-history"></i> Historial
+        </a>
+    </nav>
+    <div class="sidebar-section mt-2">Calibraciones</div>
+    <nav class="nav flex-column">
+        <a class="nav-link {% if request.path == '/calibraciones' %}active{% endif %}" href="/calibraciones">
+            <i class="bi bi-rulers"></i> Órdenes de Calibración
+        </a>
+        <a class="nav-link {% if '/calibraciones/instrumentos' in request.path %}active{% endif %}" href="/calibraciones/instrumentos">
+            <i class="bi bi-calendar3"></i> Plan de Calibraciones
+        </a>
+        <a class="nav-link {% if '/calibraciones/nueva' in request.path %}active{% endif %}" href="/calibraciones/nueva">
+            <i class="bi bi-plus-circle"></i> OC Manual
         </a>
     </nav>
 </div>
